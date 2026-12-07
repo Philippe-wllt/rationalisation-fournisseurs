@@ -165,9 +165,13 @@ body{font-family:system-ui,sans-serif}
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
       <div><label class="text-xs text-gray-400 block mb-1">N° fournisseur</label>
         <input id="form-numero" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="ex : FRS-00123"></div>
-      <div><label class="text-xs text-gray-400 block mb-1">Spécialité</label>
+      <div><label class="text-xs text-gray-400 block mb-1">Code Fournisseur</label>
+        <input id="form-code-frs" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="ex : CF-001"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Spécialité / Corps de métier</label>
         <input id="form-spec" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" readonly></div>
-      <div><label class="text-xs text-gray-400 block mb-1">Région</label>
+      <div><label class="text-xs text-gray-400 block mb-1">Code corps de métier</label>
+        <input id="form-code-corps" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="ex : 43.21A"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Région / Ville</label>
         <input id="form-region" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" readonly></div>
       <div><label class="text-xs text-gray-400 block mb-1">CA annuel estimé (€)</label>
         <input id="form-ca" type="number" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
@@ -327,7 +331,7 @@ body{font-family:system-ui,sans-serif}
 <div id="modal-import" class="modal-overlay hidden">
   <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md mx-4">
     <h3 class="font-bold text-gray-800 mb-1">Importer des fournisseurs</h3>
-    <p class="text-sm text-gray-400 mb-4">Colonnes : <strong>nom</strong>, <strong>numero</strong>, <strong>spécialité</strong>, <strong>région</strong>. Options : <em>ca_annuel</em>, <em>ca_realise</em>, <em>notes</em>.</p>
+    <p class="text-sm text-gray-400 mb-4">Colonnes : <strong>nom</strong>, <strong>numero</strong>, <strong>Code Fournisseur</strong>, <strong>Corps de métier</strong> (ou spécialité), <strong>Code corps de métier</strong>, <strong>région</strong> (ou <em>Ville</em>). Options : <em>ca_annuel</em>, <em>ca_realise</em>, <em>notes</em>.</p>
     <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer hover:border-blue-400 mb-4" onclick="document.getElementById('imp-file').click()">
       <p class="text-gray-400 text-sm">Cliquez pour choisir un fichier CSV ou Excel</p>
     </div>
@@ -352,10 +356,14 @@ body{font-family:system-ui,sans-serif}
         <input id="add-name" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
       <div><label class="text-xs text-gray-400 block mb-1">N° fournisseur</label>
         <input id="add-num" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="FRS-00001"></div>
-      <div><label class="text-xs text-gray-400 block mb-1">Spécialité *</label>
+      <div><label class="text-xs text-gray-400 block mb-1">Code Fournisseur</label>
+        <input id="add-codefrs" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="CF-001"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Spécialité / Corps de métier *</label>
         <input id="add-spec" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" list="spec-dl">
         <datalist id="spec-dl"></datalist></div>
-      <div><label class="text-xs text-gray-400 block mb-1">Région *</label>
+      <div><label class="text-xs text-gray-400 block mb-1">Code corps de métier</label>
+        <input id="add-codecorps" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="43.21A"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Région / Ville *</label>
         <select id="add-reg" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></select></div>
       <div><label class="text-xs text-gray-400 block mb-1">CA annuel estimé (€)</label>
         <input id="add-ca" type="number" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="0"></div>
@@ -711,7 +719,9 @@ const App = {
     document.getElementById('form-name').textContent=s.name;
     document.getElementById('form-meta').textContent=[s.numero?'N°'+s.numero:'',s.specialty,s.region].filter(Boolean).join(' · ');
     document.getElementById('form-numero').value=s.numero||'';
+    document.getElementById('form-code-frs').value=s.codeFournisseur||'';
     document.getElementById('form-spec').value=s.specialty||'';
+    document.getElementById('form-code-corps').value=s.codeCorps||'';
     document.getElementById('form-region').value=s.region||'';
     document.getElementById('form-ca').value=s.caAnnuel||'';
     document.getElementById('form-ca-realise').value=s.caRealise||'';
@@ -812,6 +822,8 @@ const App = {
     const id=ST.suppId;if(!id)return;
     const s=ST.suppliers[id];
     s.numero=document.getElementById('form-numero').value.trim();
+    s.codeFournisseur=document.getElementById('form-code-frs').value.trim();
+    s.codeCorps=document.getElementById('form-code-corps').value.trim();
     s.caAnnuel=parseFloat(document.getElementById('form-ca').value)||0;
     s.caRealise=parseFloat(document.getElementById('form-ca-realise').value)||0;
     s.notes=document.getElementById('form-notes').value;
@@ -843,13 +855,15 @@ const App = {
   normRow(r){
     const g=(...ks)=>{for(const k of ks){if(r[k]!=null&&r[k]!=='')return String(r[k]).trim()}return ''};
     return{
-      name:    g('Nom','nom','Name','name','RAISON SOCIALE','Raison sociale'),
-      numero:  g('numero','Numéro','numero fournisseur','Numéro fournisseur','N°','n°','id_fournisseur'),
-      specialty:g('spécialité','Spécialité','specialite','specialty','Specialty','SPÉCIALITÉ'),
-      region:  g('région','Région','region','Region','RÉGION','zone','Zone'),
-      caAnnuel:parseFloat(g('ca_annuel','CA annuel','CA','ca')||0)||0,
-      caRealise:parseFloat(g('ca_realise','CA réalisé','ca_realise','chiffre affaires','chiffre_affaires')||0)||0,
-      notes:   g('notes','Notes','remarques'),
+      name:           g('Nom','nom','Name','name','RAISON SOCIALE','Raison sociale'),
+      numero:         g('numero','Numéro','numero fournisseur','Numéro fournisseur','N°','n°','id_fournisseur'),
+      codeFournisseur:g('Code Fournisseur','code fournisseur','code_fournisseur','Code frs','CODE FOURNISSEUR'),
+      specialty:      g('spécialité','Spécialité','specialite','specialty','Specialty','SPÉCIALITÉ','Corps de métier','corps de métier','Corps de Métier','CORPS DE MÉTIER'),
+      codeCorps:      g('Code corps de métier','code corps de métier','code_corps','Code corps','CODE CORPS','Code CM','code cm'),
+      region:         g('région','Région','region','Region','RÉGION','zone','Zone','Ville','ville','VILLE'),
+      caAnnuel:       parseFloat(g('ca_annuel','CA annuel','CA','ca')||0)||0,
+      caRealise:      parseFloat(g('ca_realise','CA réalisé','ca_realise','chiffre affaires','chiffre_affaires')||0)||0,
+      notes:          g('notes','Notes','remarques'),
     };
   },
 
@@ -889,7 +903,7 @@ const App = {
     rows.forEach(r=>{
       if(!r.name)return;
       const id=uid();
-      ST.suppliers[id]={id,name:r.name,numero:r.numero,specialty:r.specialty,region:r.region,
+      ST.suppliers[id]={id,name:r.name,numero:r.numero,codeFournisseur:r.codeFournisseur||'',specialty:r.specialty,codeCorps:r.codeCorps||'',region:r.region,
         caAnnuel:r.caAnnuel,caRealise:r.caRealise,notes:r.notes,
         scores:{},comments:{},expiries:{},manualDecision:null,decisionComment:'',owner:'',deadline:'',actions:'',
         createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),updatedBy:ST.user};
@@ -906,7 +920,7 @@ const App = {
     document.getElementById('add-reg').innerHTML=ST.cfg.regions.map(r=>`<option>${esc(r)}</option>`).join('');
     const sps=[...new Set(Object.values(ST.suppliers).map(s=>s.specialty).filter(Boolean))].sort();
     document.getElementById('spec-dl').innerHTML=sps.map(s=>`<option value="${esc(s)}">`).join('');
-    ['add-name','add-num','add-spec','add-ca','add-car'].forEach(id=>document.getElementById(id).value='');
+    ['add-name','add-num','add-codefrs','add-spec','add-codecorps','add-ca','add-car'].forEach(id=>document.getElementById(id).value='');
     document.getElementById('modal-add').classList.remove('hidden');
   },
 
@@ -916,7 +930,9 @@ const App = {
     const id=uid();
     ST.suppliers[id]={id,name:n,
       numero:document.getElementById('add-num').value.trim(),
+      codeFournisseur:document.getElementById('add-codefrs').value.trim(),
       specialty:document.getElementById('add-spec').value.trim(),
+      codeCorps:document.getElementById('add-codecorps').value.trim(),
       region:document.getElementById('add-reg').value,
       caAnnuel:parseFloat(document.getElementById('add-ca').value)||0,
       caRealise:parseFloat(document.getElementById('add-car').value)||0,
@@ -931,7 +947,7 @@ const App = {
     const allC=[...ST.cfg.criteria.axe1,...ST.cfg.criteria.axe2];
     const rows=list.map(s=>{
       const sc=Calc.scores(s),p=Calc.pct(s),dec=s.manualDecision||Calc.decision(s);
-      const row={'N° Fournisseur':s.numero||'','Raison sociale':s.name,'Spécialité':s.specialty||'',
+      const row={'N° Fournisseur':s.numero||'','Code Fournisseur':s.codeFournisseur||'','Raison sociale':s.name,'Spécialité':s.specialty||'','Code corps de métier':s.codeCorps||'',
         'Région':s.region||'','CA annuel estimé':s.caAnnuel||0,'CA réalisé N-1':s.caRealise||0,
         'Complétude %':p,'Score Axe1':sc.s1!=null?+sc.s1.toFixed(2):'','Score Axe2':sc.s2!=null?+sc.s2.toFixed(2):'',
         'Score total':sc.total!=null?+sc.total.toFixed(2):'','Décision':dec,
