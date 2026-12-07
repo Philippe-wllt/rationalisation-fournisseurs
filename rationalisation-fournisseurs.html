@@ -125,7 +125,7 @@ body{font-family:system-ui,sans-serif}
     <div class="overflow-x-auto max-h-[60vh] overflow-y-auto">
       <table class="w-full text-sm">
         <thead><tr class="text-left text-xs text-gray-400 uppercase border-b">
-          <th class="px-4 py-3">N°</th>
+          <th class="px-4 py-3">Code</th>
           <th class="px-4 py-3">Fournisseur</th>
           <th class="px-4 py-3">Spécialité</th>
           <th class="px-4 py-3">Région</th>
@@ -695,7 +695,7 @@ const App = {
     tb.innerHTML=list.map(s=>{
       const el=Calc.elim(s),sc=s._sc.total!=null?s._sc.total.toFixed(1):'—';
       return `<tr class="hover:bg-gray-50 border-b border-gray-50 cursor-pointer" onclick="App.openS('${s.id}')">
-        <td class="px-4 py-3 text-xs text-gray-400 font-mono">${esc(s.numero||'—')}</td>
+        <td class="px-4 py-3 text-xs text-gray-400 font-mono">${esc(s.codeFournisseur||s.numero||'—')}</td>
         <td class="px-4 py-3 font-medium text-gray-800">${esc(s.name)}</td>
         <td class="px-4 py-3 text-gray-500">${esc(s.specialty||'—')}</td>
         <td class="px-4 py-3 text-gray-400 text-xs">${esc(s.region||'—')}</td>
