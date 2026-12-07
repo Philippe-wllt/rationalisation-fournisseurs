@@ -89,8 +89,8 @@ body{font-family:system-ui,sans-serif}
       <div id="sp-prog" class="space-y-2 text-sm"></div>
     </div>
     <div class="bg-white rounded-xl shadow p-5">
-      <h3 class="font-semibold text-gray-500 mb-3 text-xs uppercase tracking-wide">À traiter en priorité</h3>
-      <div id="prio-list" class="space-y-1 text-sm"></div>
+      <h3 class="font-semibold text-gray-500 mb-3 text-xs uppercase tracking-wide">Fournisseurs à traiter <span id="prio-count" class="text-gray-300 font-normal normal-case"></span></h3>
+      <div id="prio-list" class="space-y-1 text-sm max-h-64 overflow-y-auto pr-1"></div>
     </div>
   </div>
 </div>
@@ -116,6 +116,7 @@ body{font-family:system-ui,sans-serif}
       <select id="f-dec" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm" onchange="App.renderList()">
         <option value="">Toutes</option><option>CONSERVER</option><option>MAINTENIR</option>
         <option>REGROUPER</option><option>ELIMINER</option><option>EN_COURS</option><option>INCOMPLET</option>
+        <option value="A_TRAITER">— Non traités / Incomplets</option>
       </select></div>
     <button onclick="App.clearF()" class="text-xs text-gray-400 hover:text-gray-700 underline">Effacer</button>
     <span id="f-count" class="text-xs text-gray-400 ml-auto self-center"></span>
@@ -685,7 +686,8 @@ const App = {
     if(spec)list=list.filter(s=>s.specialty===spec);
     if(reg)list=list.filter(s=>s.region===reg);
     list=list.map(s=>({...s,_p:Calc.pct(s),_sc:Calc.scores(s),_d:s.manualDecision||Calc.decision(s)}));
-    if(dec)list=list.filter(s=>s._d===dec);
+    if(dec==='A_TRAITER')list=list.filter(s=>s._d==='INCOMPLET'||s._d==='EN_COURS');
+    else if(dec)list=list.filter(s=>s._d===dec);
     list.sort((a,b)=>a.name.localeCompare(b.name));
     document.getElementById('f-count').textContent=list.length+' fournisseur(s)';
     const tb=document.getElementById('list-body');
@@ -1035,11 +1037,17 @@ const App = {
         <div class="h-1.5 bg-gray-100 rounded-full"><div class="h-full ${avg>=80?'bg-green-400':avg>=40?'bg-blue-400':'bg-red-300'} rounded-full" style="width:${avg}%"></div></div></div>`;
     }).join('')||'<p class="text-gray-400 text-xs">Aucune donnée.</p>';
 
-    document.getElementById('prio-list').innerHTML=list.filter(s=>Calc.elim(s).length>0||Calc.pct(s)===0).slice(0,6).map(s=>`
-      <div class="flex justify-between items-center py-1 border-b border-gray-50 cursor-pointer hover:bg-gray-50 px-1 rounded" onclick="App.openS('${s.id}')">
-        <span class="text-gray-700">${s.numero?`<span class="text-xs text-gray-300 font-mono">${esc(s.numero)}</span> `:''}${esc(s.name)}</span>
-        <span class="text-xs ${Calc.elim(s).length?'text-red-500 font-medium':'text-gray-400'}">${Calc.elim(s).length?'⚠️ éliminatoire':'non commencé'}</span>
-      </div>`).join('')||'<p class="text-gray-400 text-xs">Aucune priorité.</p>';
+    const aTraiter=list.filter(s=>{const d=s.manualDecision||Calc.decision(s);return d==='INCOMPLET'||d==='EN_COURS';}).sort((a,b)=>a.name.localeCompare(b.name));
+    document.getElementById('prio-count').textContent='('+aTraiter.length+')';
+    document.getElementById('prio-list').innerHTML=aTraiter.map(s=>{
+      const d=s.manualDecision||Calc.decision(s);
+      const p=Calc.pct(s);
+      const el=Calc.elim(s);
+      return `<div class="flex justify-between items-center py-1 border-b border-gray-50 cursor-pointer hover:bg-gray-50 px-1 rounded" onclick="App.openS('${s.id}')">
+        <span class="text-gray-700 truncate max-w-[70%]">${esc(s.name)}</span>
+        <span class="text-xs flex-shrink-0 ${el.length?'text-red-500 font-medium':p===0?'text-gray-400':'text-blue-500'}">${el.length?'⚠️ éliminatoire':p===0?'non commencé':p+'% saisi'}</span>
+      </div>`;
+    }).join('')||'<p class="text-gray-400 text-xs">Tous les fournisseurs sont traités ✓</p>';
   },
 
   // ── ADMIN ──────────────────────────────────────────────
