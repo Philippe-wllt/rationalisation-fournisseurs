@@ -863,7 +863,7 @@ const App = {
       numero:         g('numero','Numéro','numero fournisseur','Numéro fournisseur','N°','n°','id_fournisseur'),
       codeFournisseur:g('Code Fournisseur','code fournisseur','code_fournisseur','Code frs','CODE FOURNISSEUR'),
       specialty:      g('spécialité','Spécialité','specialite','specialty','Specialty','SPÉCIALITÉ','Corps de métier','corps de métier','Corps de Métier','CORPS DE MÉTIER'),
-      codeCorps:      g('Code corps de métier','code corps de métier','code_corps','Code corps','CODE CORPS','Code CM','code cm'),
+      codeCorps:      g('Code Corps de métier','Code corps de métier','code corps de métier','code_corps','Code corps','CODE CORPS','Code CM','code cm'),
       region:         g('région','Région','region','Region','RÉGION','zone','Zone','Ville','ville','VILLE'),
       caAnnuel:       parseFloat(g('ca_annuel','CA annuel','CA','ca')||0)||0,
       caRealise:      parseFloat(g('ca_realise','CA réalisé','ca_realise','chiffre affaires','chiffre_affaires')||0)||0,
@@ -903,12 +903,12 @@ const App = {
     const newR=new Set();
     rows.forEach(r=>{if(r.region&&!ST.cfg.regions.includes(r.region))newR.add(r.region)});
     if(newR.size){ST.cfg.regions.push(...newR);Store.save('fg_cfg',ST.cfg);}
-    const byNum={};
-    Object.values(ST.suppliers).forEach(s=>{if(s.numero)byNum[s.numero]=s;});
+    const byCF={};
+    Object.values(ST.suppliers).forEach(s=>{if(s.codeFournisseur)byCF[s.codeFournisseur]=s;});
     const upsertList=[];
     rows.forEach(r=>{
       if(!r.name)return;
-      const existing=r.numero?byNum[r.numero]:null;
+      const existing=r.codeFournisseur?byCF[r.codeFournisseur]:null;
       if(existing){
         existing.name=r.name;
         existing.codeFournisseur=r.codeFournisseur||existing.codeFournisseur||'';
