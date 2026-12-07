@@ -163,8 +163,7 @@ body{font-family:system-ui,sans-serif}
   <div class="bg-white rounded-xl shadow mb-4 p-5">
     <h3 class="font-semibold text-gray-700 mb-3 text-sm">Informations générales</h3>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div><label class="text-xs text-gray-400 block mb-1">N° fournisseur</label>
-        <input id="form-numero" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="ex : FRS-00123"></div>
+      <input id="form-numero" type="hidden">
       <div><label class="text-xs text-gray-400 block mb-1">Code Fournisseur</label>
         <input id="form-code-frs" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="ex : CF-001"></div>
       <div><label class="text-xs text-gray-400 block mb-1">Spécialité / Corps de métier</label>
@@ -550,8 +549,8 @@ const SB = {
       }).subscribe();
   },
 
-  toRow(s){ return {id:s.id, name:s.name, numero:s.numero||'', specialty:s.specialty||'', region:s.region||'', ca_annuel:s.caAnnuel||0, ca_realise:s.caRealise||0, notes:s.notes||'', scores:s.scores||{}, comments:s.comments||{}, expiries:s.expiries||{}, manual_decision:s.manualDecision||null, decision_comment:s.decisionComment||'', owner:s.owner||'', deadline:s.deadline||null, actions:s.actions||'', updated_by:s.updatedBy||'', updated_at:s.updatedAt||new Date().toISOString(), created_at:s.createdAt||new Date().toISOString()}; },
-  fromRow(r){ return {id:r.id, name:r.name, numero:r.numero||'', specialty:r.specialty||'', region:r.region||'', caAnnuel:r.ca_annuel||0, caRealise:r.ca_realise||0, notes:r.notes||'', scores:r.scores||{}, comments:r.comments||{}, expiries:r.expiries||{}, manualDecision:r.manual_decision||null, decisionComment:r.decision_comment||'', owner:r.owner||'', deadline:r.deadline||'', actions:r.actions||'', updatedBy:r.updated_by||'', updatedAt:r.updated_at||'', createdAt:r.created_at||''}; },
+  toRow(s){ return {id:s.id, name:s.name, numero:s.numero||'', code_fournisseur:s.codeFournisseur||'', specialty:s.specialty||'', code_corps:s.codeCorps||'', region:s.region||'', ca_annuel:s.caAnnuel||0, ca_realise:s.caRealise||0, notes:s.notes||'', scores:s.scores||{}, comments:s.comments||{}, expiries:s.expiries||{}, manual_decision:s.manualDecision||null, decision_comment:s.decisionComment||'', owner:s.owner||'', deadline:s.deadline||null, actions:s.actions||'', updated_by:s.updatedBy||'', updated_at:s.updatedAt||new Date().toISOString(), created_at:s.createdAt||new Date().toISOString()}; },
+  fromRow(r){ return {id:r.id, name:r.name, numero:r.numero||'', codeFournisseur:r.code_fournisseur||'', specialty:r.specialty||'', codeCorps:r.code_corps||'', region:r.region||'', caAnnuel:r.ca_annuel||0, caRealise:r.ca_realise||0, notes:r.notes||'', scores:r.scores||{}, comments:r.comments||{}, expiries:r.expiries||{}, manualDecision:r.manual_decision||null, decisionComment:r.decision_comment||'', owner:r.owner||'', deadline:r.deadline||'', actions:r.actions||'', updatedBy:r.updated_by||'', updatedAt:r.updated_at||'', createdAt:r.created_at||''}; },
 
   // ── UTILISATEURS ─────────────────────────────────────────
   async loadUsers(){
@@ -720,7 +719,7 @@ const App = {
     if(!ST.formData.comments)ST.formData.comments={};
     if(!ST.formData.expiries)ST.formData.expiries={};
     document.getElementById('form-name').textContent=s.name;
-    document.getElementById('form-meta').textContent=[s.numero?'N°'+s.numero:'',s.specialty,s.region].filter(Boolean).join(' · ');
+    document.getElementById('form-meta').textContent=[s.codeFournisseur?'Code: '+s.codeFournisseur:'',s.specialty,s.region].filter(Boolean).join(' · ');
     document.getElementById('form-numero').value=s.numero||'';
     document.getElementById('form-code-frs').value=s.codeFournisseur||'';
     document.getElementById('form-spec').value=s.specialty||'';
@@ -902,7 +901,6 @@ const App = {
     const newR=new Set();
     rows.forEach(r=>{if(r.region&&!ST.cfg.regions.includes(r.region))newR.add(r.region)});
     if(newR.size){ST.cfg.regions.push(...newR);Store.save('fg_cfg',ST.cfg);}
-    // Index des fournisseurs existants par numéro
     const byNum={};
     Object.values(ST.suppliers).forEach(s=>{if(s.numero)byNum[s.numero]=s;});
     const upsertList=[];
@@ -910,7 +908,6 @@ const App = {
       if(!r.name)return;
       const existing=r.numero?byNum[r.numero]:null;
       if(existing){
-        // Mise à jour : on écrase les données de base mais on préserve les scores/décisions
         existing.name=r.name;
         existing.codeFournisseur=r.codeFournisseur||existing.codeFournisseur||'';
         existing.specialty=r.specialty||existing.specialty;
@@ -1236,12 +1233,7 @@ const App = {
     if(!confirm('⚠️ PURGER LA BASE\n\nTous les fournisseurs et leurs scores seront supprimés.\nLa configuration (critères, utilisateurs) est conservée.\n\nConfirmer ?'))return;
     ST.suppliers={};
     Store.save('fg_sup',ST.suppliers);
-    // Supprimer tous les fournisseurs dans Supabase
-    if(SB.ok()){
-      _sbClient.from('suppliers').delete().neq('id','__none__').then(({error})=>{
-        if(error)console.warn('purge SB error:',error.message);
-      });
-    }
+    if(SB.ok()){_sbClient.from('suppliers').delete().neq('id','__none__').then(({error})=>{if(error)console.warn('purge SB:',error.message);});}
     if(ST.page==='suppliers'||ST.page==='dashboard')this.nav(ST.page);
     this.toast('Base fournisseurs purgée.','red');
   },
