@@ -858,6 +858,7 @@ const App = {
   // ── IMPORT / EXPORT ────────────────────────────────────
   normRow(r){
     const g=(...ks)=>{for(const k of ks){if(r[k]!=null&&r[k]!=='')return String(r[k]).trim()}return ''};
+    if(!this._normLogged){console.log('[Import] Colonnes détectées:',Object.keys(r));this._normLogged=true;}
     return{
       name:           g('Nom','nom','Name','name','RAISON SOCIALE','Raison sociale'),
       numero:         g('numero','Numéro','numero fournisseur','Numéro fournisseur','N°','n°','id_fournisseur'),
@@ -881,11 +882,12 @@ const App = {
         let raw=[];
         if(f.name.endsWith('.csv')){raw=this.parseCSV(e.target.result);}
         else{const wb=XLSX.read(e.target.result,{type:'array'});raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});}
+        this._normLogged=false;
         ST.impBuf=raw.map(r=>this.normRow(r)).filter(r=>r.name);
         const rows=ST.impBuf;
         document.getElementById('imp-prev').classList.remove('hidden');
         document.getElementById('imp-prev-txt').textContent=rows.length+' fournisseur(s) détectés.';
-        document.getElementById('imp-prev-tbl').innerHTML=rows.slice(0,5).map(r=>`<div class="py-0.5 border-b border-gray-100">${r.numero?'['+esc(r.numero)+'] ':''}<strong>${esc(r.name)}</strong> · ${esc(r.specialty||'—')} · ${esc(r.region||'—')}</div>`).join('');
+        document.getElementById('imp-prev-tbl').innerHTML=rows.slice(0,5).map(r=>`<div class="py-0.5 border-b border-gray-100"><strong>${esc(r.name)}</strong>${r.codeFournisseur?' · <span class="text-blue-600">CF:'+esc(r.codeFournisseur)+'</span>':' · <span class="text-red-400">CF:vide</span>'} · ${esc(r.specialty||'—')} · ${esc(r.region||'—')}</div>`).join('');
         document.getElementById('imp-ok').classList.remove('hidden');
       }catch(err){this.toast('Erreur lecture fichier.','red');}
     };
