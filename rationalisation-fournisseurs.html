@@ -322,7 +322,10 @@ body{font-family:system-ui,sans-serif}
     <!-- DANGER -->
     <div class="bg-white rounded-xl shadow p-5 border border-red-100">
       <h3 class="font-semibold text-red-600 mb-3">Zone dangereuse</h3>
-      <button onclick="App.resetAll()" class="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-2 rounded-lg hover:bg-red-100">🗑 Réinitialiser toutes les données</button>
+      <div class="flex flex-wrap gap-3">
+        <button onclick="App.purgeSuppliers()" class="bg-orange-50 border border-orange-200 text-orange-600 text-sm px-4 py-2 rounded-lg hover:bg-orange-100">🧹 Purger la base fournisseurs</button>
+        <button onclick="App.resetAll()" class="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-2 rounded-lg hover:bg-red-100">🗑 Réinitialiser toutes les données</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1227,6 +1230,20 @@ const App = {
     const pw=document.getElementById('new-pw').value.trim();
     if(!pw||pw.length<4){this.toast('4 caractères min.','red');return;}
     ST.cfg.adminPassword=pw;Store.save('fg_cfg',ST.cfg);document.getElementById('new-pw').value='';this.toast('Mot de passe admin modifié ✓','green');
+  },
+
+  purgeSuppliers(){
+    if(!confirm('⚠️ PURGER LA BASE\n\nTous les fournisseurs et leurs scores seront supprimés.\nLa configuration (critères, utilisateurs) est conservée.\n\nConfirmer ?'))return;
+    ST.suppliers={};
+    Store.save('fg_sup',ST.suppliers);
+    // Supprimer tous les fournisseurs dans Supabase
+    if(SB.ok()){
+      _sbClient.from('suppliers').delete().neq('id','__none__').then(({error})=>{
+        if(error)console.warn('purge SB error:',error.message);
+      });
+    }
+    if(ST.page==='suppliers'||ST.page==='dashboard')this.nav(ST.page);
+    this.toast('Base fournisseurs purgée.','red');
   },
 
   resetAll(){
