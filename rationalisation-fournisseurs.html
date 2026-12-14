@@ -14,6 +14,7 @@
 .badge-MAINTENIR{background:#d97706;color:#fff}
 .badge-REGROUPER{background:#2563eb;color:#fff}
 .badge-ELIMINER{background:#dc2626;color:#fff}
+.badge-A_CHALLENGER{background:#9333ea;color:#fff}
 .badge-EN_COURS{background:#6b7280;color:#fff}
 .badge-INCOMPLET{background:#e5e7eb;color:#374151}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:center;justify-content:center}
@@ -169,14 +170,18 @@ body{font-family:system-ui,sans-serif}
         <input id="form-code-frs" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="ex : CF-001"></div>
       <div><label class="text-xs text-gray-400 block mb-1">Spécialité / Corps de métier</label>
         <input id="form-spec" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" readonly></div>
-      <div><label class="text-xs text-gray-400 block mb-1">Code corps de métier</label>
-        <input id="form-code-corps" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="ex : 43.21A"></div>
       <div><label class="text-xs text-gray-400 block mb-1">Région / Ville</label>
         <input id="form-region" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" readonly></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Zone géographique d'intervention</label>
+        <input id="form-zone" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Nombre de sites d'intervention</label>
+        <input id="form-nb-sites" type="number" min="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
       <div><label class="text-xs text-gray-400 block mb-1">CA annuel estimé (€)</label>
         <input id="form-ca" type="number" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
-      <div class="md:col-span-2"><label class="text-xs text-gray-400 block mb-1">CA réalisé N-1 (€)</label>
+      <div><label class="text-xs text-gray-400 block mb-1">CA réalisé N-1 (€)</label>
         <input id="form-ca-realise" type="number" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Chiffre d'affaires réel"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">CA réalisé N-2 (€)</label>
+        <input id="form-ca-realise-n2" type="number" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Chiffre d'affaires réel"></div>
       <div class="md:col-span-2"><label class="text-xs text-gray-400 block mb-1">Notes</label>
         <input id="form-notes" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
     </div>
@@ -197,7 +202,7 @@ body{font-family:system-ui,sans-serif}
 
   <div class="bg-white rounded-xl shadow mb-4">
     <div class="px-5 py-4 border-b bg-blue-50 rounded-t-xl flex justify-between items-center">
-      <h3 class="font-semibold text-blue-800">Axe 1 — Valeur stratégique</h3>
+      <h3 class="font-semibold text-blue-800">Critères stratégiques</h3>
       <span class="text-blue-700 font-bold" id="axe1-sc">—/50</span>
     </div>
     <div id="axe1-body" class="divide-y divide-gray-100"></div>
@@ -218,7 +223,7 @@ body{font-family:system-ui,sans-serif}
       <div><label class="text-xs text-gray-400 block mb-1">Décision validée</label>
         <select id="form-man-dec" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" onchange="App.updScores()">
           <option value="">— Valider la proposition —</option>
-          <option>CONSERVER</option><option>MAINTENIR</option><option>REGROUPER</option><option>ELIMINER</option>
+          <option>CONSERVER</option><option value="A_CHALLENGER">A CHALLENGER</option><option>ELIMINER</option>
         </select></div>
       <div class="md:col-span-2"><label class="text-xs text-gray-400 block mb-1">Commentaire</label>
         <textarea id="form-dec-cmt" rows="2" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
@@ -391,6 +396,7 @@ const ALL_SVC = ['Juridique','Comptabilité','Opérationnel','Achats','Direction
 const SVC_COLORS = {Juridique:'#7c3aed',Comptabilité:'#0891b2',Opérationnel:'#059669',Achats:'#d97706',Direction:'#1d4ed8'};
 
 const DEF_CFG = {
+  cfgVersion: 2,
   adminPassword: 'admin2024',
   users: [
     {id:'u0', login:'admin', password:'admin2024', nom:'Administrateur', service:'Direction', actif:true}
@@ -400,17 +406,15 @@ const DEF_CFG = {
     'Occitanie','Auvergne-Rhône-Alpes','PACA','Corse','National'],
   criteria: {
     axe1:[
-      {key:'volume',     label:'Volume achats (CA annuel)',          weight:20, eliminatory:false, eliminatoryThreshold:1, services:['Comptabilité','Achats'],
-       modalities:'5:>100K€/an | 4:50-100K€ | 3:20-50K€ | 2:5-20K€ | 1:<5K€ | 0:inactif'},
-      {key:'substitution',label:'Couverture du besoin',              weight:20, eliminatory:false, eliminatoryThreshold:1, services:['Opérationnel','Achats'],
+      {key:'substitution',label:'Dépendance vis-à-vis du fournisseur',              weight:20, eliminatory:false, eliminatoryThreshold:1, services:['Opérationnel','Achats'],
        modalities:'5:monopole/très rare | 3:substitution possible | 1:commodité remplaçable'},
       {key:'quality',    label:'Performance qualité / satisfaction', weight:20, eliminatory:false, eliminatoryThreshold:1, services:['Opérationnel'],
        modalities:'5:0 litige/conformité>99% | 3:écarts mineurs | 1:litiges récurrents'},
       {key:'delays',     label:'Respect des délais',                 weight:15, eliminatory:false, eliminatoryThreshold:1, services:['Opérationnel'],
        modalities:'5:>97% | 4:93-97% | 3:88-93% | 2:80-88% | 1:<80%'},
-      {key:'pricing',    label:'Compétitivité tarifaire',            weight:15, eliminatory:false, eliminatoryThreshold:1, services:['Achats'],
+      {key:'pricing',    label:'Compétitivité tarifaire',            weight:20, eliminatory:false, eliminatoryThreshold:1, services:['Achats'],
        modalities:'5:prix marché -10% | 3:dans la norme | 1:prix >15% marché'},
-      {key:'innovation', label:'Valeur ajoutée / Innovation',        weight:10, eliminatory:false, eliminatoryThreshold:1, services:['Tous'],
+      {key:'innovation', label:'Force de proposition',               weight:5, eliminatory:false, eliminatoryThreshold:1, services:['Tous'],
        modalities:'5:partenaire innovant | 3:bon partenaire | 1:aucune VA spécifique'},
     ],
     axe2:[
@@ -422,10 +426,6 @@ const DEF_CFG = {
        modalities:'5:score BdF A | 3:B-C | 1:D-E | 0:procédure collective'},
       {key:'insurance', label:'Couverture assurance (RC Pro)',weight:15,eliminatory:true, eliminatoryThreshold:1, hasExpiry:true, services:['Juridique'],
        modalities:'5:RC Pro adéquate et valide | 0:aucune assurance ⚠️ ÉLIMINATOIRE'},
-      {key:'dependency',label:'Dépendance réciproque',      weight:10, eliminatory:false, eliminatoryThreshold:1, services:['Achats','Comptabilité'],
-       modalities:'5:<5% de son CA | 3:5-20% | 1:>20% (risque de rupture)'},
-      {key:'rse',       label:'Conformité RSE / Éthique',   weight:5,  eliminatory:false, eliminatoryThreshold:1, services:['Tous'],
-       modalities:'5:politique RSE formalisée | 3:engagement partiel | 1:aucune démarche'},
     ]
   }
 };
@@ -550,8 +550,8 @@ const SB = {
       }).subscribe();
   },
 
-  toRow(s){ return {id:s.id, name:s.name, numero:s.numero||'', code_fournisseur:s.codeFournisseur||'', specialty:s.specialty||'', code_corps:s.codeCorps||'', region:s.region||'', ca_annuel:s.caAnnuel||0, ca_realise:s.caRealise||0, notes:s.notes||'', scores:s.scores||{}, comments:s.comments||{}, expiries:s.expiries||{}, manual_decision:s.manualDecision||null, decision_comment:s.decisionComment||'', owner:s.owner||'', deadline:s.deadline||null, actions:s.actions||'', updated_by:s.updatedBy||'', updated_at:s.updatedAt||new Date().toISOString(), created_at:s.createdAt||new Date().toISOString()}; },
-  fromRow(r){ return {id:r.id, name:r.name, numero:r.numero||'', codeFournisseur:r.code_fournisseur||'', specialty:r.specialty||'', codeCorps:r.code_corps||'', region:r.region||'', caAnnuel:r.ca_annuel||0, caRealise:r.ca_realise||0, notes:r.notes||'', scores:r.scores||{}, comments:r.comments||{}, expiries:r.expiries||{}, manualDecision:r.manual_decision||null, decisionComment:r.decision_comment||'', owner:r.owner||'', deadline:r.deadline||'', actions:r.actions||'', updatedBy:r.updated_by||'', updatedAt:r.updated_at||'', createdAt:r.created_at||''}; },
+  toRow(s){ return {id:s.id, name:s.name, numero:s.numero||'', code_fournisseur:s.codeFournisseur||'', specialty:s.specialty||'', code_corps:s.codeCorps||'', region:s.region||'', ca_annuel:s.caAnnuel||0, ca_realise:s.caRealise||0, ca_realise_n2:s.caRealiseN2||0, zone_intervention:s.zoneIntervention||'', nb_sites:s.nbSites||0, notes:s.notes||'', scores:s.scores||{}, comments:s.comments||{}, expiries:s.expiries||{}, manual_decision:s.manualDecision||null, decision_comment:s.decisionComment||'', owner:s.owner||'', deadline:s.deadline||null, actions:s.actions||'', updated_by:s.updatedBy||'', updated_at:s.updatedAt||new Date().toISOString(), created_at:s.createdAt||new Date().toISOString()}; },
+  fromRow(r){ return {id:r.id, name:r.name, numero:r.numero||'', codeFournisseur:r.code_fournisseur||'', specialty:r.specialty||'', codeCorps:r.code_corps||'', region:r.region||'', caAnnuel:r.ca_annuel||0, caRealise:r.ca_realise||0, caRealiseN2:r.ca_realise_n2||0, zoneIntervention:r.zone_intervention||'', nbSites:r.nb_sites||0, notes:r.notes||'', scores:r.scores||{}, comments:r.comments||{}, expiries:r.expiries||{}, manualDecision:r.manual_decision||null, decisionComment:r.decision_comment||'', owner:r.owner||'', deadline:r.deadline||'', actions:r.actions||'', updatedBy:r.updated_by||'', updatedAt:r.updated_at||'', createdAt:r.created_at||''}; },
 
   // ── UTILISATEURS ─────────────────────────────────────────
   async loadUsers(){
@@ -605,6 +605,11 @@ const App = {
   init(){
     ST.cfg = Store.load('fg_cfg', JSON.parse(JSON.stringify(DEF_CFG)));
     if(!ST.cfg.users) ST.cfg.users = DEF_CFG.users;
+    if(ST.cfg.cfgVersion !== DEF_CFG.cfgVersion){
+      ST.cfg.criteria = JSON.parse(JSON.stringify(DEF_CFG.criteria));
+      ST.cfg.cfgVersion = DEF_CFG.cfgVersion;
+      Store.save('fg_cfg', ST.cfg);
+    }
     ST.suppliers = Store.load('fg_sup', {});
     document.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>this.nav(el.dataset.page)));
     document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.add('hidden')}));
@@ -725,10 +730,12 @@ const App = {
     document.getElementById('form-numero').value=s.numero||'';
     document.getElementById('form-code-frs').value=s.codeFournisseur||'';
     document.getElementById('form-spec').value=s.specialty||'';
-    document.getElementById('form-code-corps').value=s.codeCorps||'';
     document.getElementById('form-region').value=s.region||'';
     document.getElementById('form-ca').value=s.caAnnuel||'';
     document.getElementById('form-ca-realise').value=s.caRealise||'';
+    document.getElementById('form-ca-realise-n2').value=s.caRealiseN2||'';
+    document.getElementById('form-zone').value=s.zoneIntervention||'';
+    document.getElementById('form-nb-sites').value=s.nbSites||'';
     document.getElementById('form-notes').value=s.notes||'';
     document.getElementById('form-man-dec').value=s.manualDecision||'';
     document.getElementById('form-dec-cmt').value=s.decisionComment||'';
@@ -827,9 +834,11 @@ const App = {
     const s=ST.suppliers[id];
     s.numero=document.getElementById('form-numero').value.trim();
     s.codeFournisseur=document.getElementById('form-code-frs').value.trim();
-    s.codeCorps=document.getElementById('form-code-corps').value.trim();
     s.caAnnuel=parseFloat(document.getElementById('form-ca').value)||0;
     s.caRealise=parseFloat(document.getElementById('form-ca-realise').value)||0;
+    s.caRealiseN2=parseFloat(document.getElementById('form-ca-realise-n2').value)||0;
+    s.zoneIntervention=document.getElementById('form-zone').value.trim();
+    s.nbSites=parseInt(document.getElementById('form-nb-sites').value)||0;
     s.notes=document.getElementById('form-notes').value;
     s.scores={...ST.formData.scores};s.comments={...ST.formData.comments};s.expiries={...ST.formData.expiries};
     s.manualDecision=document.getElementById('form-man-dec').value||null;
@@ -1028,7 +1037,7 @@ const App = {
     if(decChart)decChart.destroy();
     const ctx=document.getElementById('dec-chart').getContext('2d');
     const lbls=Object.keys(decs).filter(k=>decs[k]>0);
-    const cols={CONSERVER:'#16a34a',MAINTENIR:'#d97706',REGROUPER:'#2563eb',ELIMINER:'#dc2626',EN_COURS:'#6b7280',INCOMPLET:'#d1d5db'};
+    const cols={A_CHALLENGER:'#9333ea',CONSERVER:'#16a34a',MAINTENIR:'#d97706',REGROUPER:'#2563eb',ELIMINER:'#dc2626',EN_COURS:'#6b7280',INCOMPLET:'#d1d5db'};
     decChart=new Chart(ctx,{type:'doughnut',data:{labels:lbls,datasets:[{data:lbls.map(l=>decs[l]),backgroundColor:lbls.map(l=>cols[l]),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}});
 
     const bySp={};
