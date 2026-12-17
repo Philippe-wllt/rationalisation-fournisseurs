@@ -192,7 +192,7 @@ body{font-family:system-ui,sans-serif}
     </div>
     <div class="mt-5 pt-4 border-t border-gray-100">
       <div class="flex items-center justify-between mb-2">
-        <h4 class="font-semibold text-gray-700 text-sm">Conformité réglementaire <span class="text-xs font-normal text-gray-400">(renseignée par les agents, ou à titre provisoire par la Comptabilité)</span></h4>
+        <h4 class="font-semibold text-gray-700 text-sm">Conformité réglementaire <span class="text-xs font-normal text-gray-400">(renseignée par les agents, ou à titre provisoire par la Comptabilité ou la Direction)</span></h4>
         <span id="conf-maj" class="text-xs text-gray-400"></span>
       </div>
       <div id="conf-body" class="space-y-1 text-sm"></div>
@@ -829,7 +829,7 @@ const App = {
     const badge=st=>st==='CONFORME'?'<span class="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-medium">Conforme</span>'
       :st==='NON_CONFORME'?'<span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-medium">Non conforme</span>'
       :'<span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 font-medium">Non renseigné</span>';
-    const manuel=ST.service==='Comptabilité'&&!!ST.formData.codeFournisseur;
+    const manuel=(ST.service==='Comptabilité'||ST.service==='Direction')&&!!ST.formData.codeFournisseur;
     let html=cf.items.map(i=>`<div class="py-1">
       <div class="flex items-start justify-between gap-3">
         <div><span class="text-gray-700">${esc(i.l)}</span>${i.statut==='NON_CONFORME'&&i.anomalies?`<p class="text-xs text-red-600 mt-0.5">${esc(i.anomalies)}</p>`:''}</div>
