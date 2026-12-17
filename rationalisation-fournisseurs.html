@@ -15,6 +15,8 @@
 .badge-REGROUPER{background:#2563eb;color:#fff}
 .badge-ELIMINER{background:#dc2626;color:#fff}
 .badge-A_CHALLENGER{background:#9333ea;color:#fff}
+.badge-ATTENTE_CONFORMITE{background:#fde68a;color:#78350f}
+.badge-NON_CONFORME{background:#7f1d1d;color:#fff}
 .badge-EN_COURS{background:#6b7280;color:#fff}
 .badge-INCOMPLET{background:#e5e7eb;color:#374151}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:center;justify-content:center}
@@ -77,7 +79,7 @@ body{font-family:system-ui,sans-serif}
   <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
     <div class="bg-white rounded-xl shadow p-5">
       <h3 class="font-semibold text-gray-500 mb-4 text-xs uppercase tracking-wide">Matrice de décision</h3>
-      <div id="matrix-grid" class="grid grid-cols-2 gap-2"></div>
+      <div id="matrix-grid" class="grid grid-cols-3 gap-2"></div>
     </div>
     <div class="bg-white rounded-xl shadow p-5">
       <h3 class="font-semibold text-gray-500 mb-3 text-xs uppercase tracking-wide">Répartition des décisions</h3>
@@ -115,9 +117,10 @@ body{font-family:system-ui,sans-serif}
       <select id="f-reg" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm" onchange="App.renderList()"><option value="">Toutes</option></select></div>
     <div><label class="block text-xs text-gray-400 mb-1">Décision</label>
       <select id="f-dec" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm" onchange="App.renderList()">
-        <option value="">Toutes</option><option>CONSERVER</option><option>MAINTENIR</option>
-        <option>REGROUPER</option><option>ELIMINER</option><option>EN_COURS</option><option>INCOMPLET</option>
-        <option value="A_TRAITER">— Non traités / Incomplets</option>
+        <option value="">Toutes</option><option>CONSERVER</option><option value="A_CHALLENGER">A CHALLENGER</option>
+        <option>ELIMINER</option><option value="EN_COURS">EN COURS</option><option>INCOMPLET</option>
+        <option value="ATTENTE_CONFORMITE">CONFORMITÉ EN ATTENTE</option><option value="NON_CONFORME">NON CONFORME</option>
+        <option value="A_TRAITER">Non traités / Incomplets</option>
       </select></div>
     <button onclick="App.clearF()" class="text-xs text-gray-400 hover:text-gray-700 underline">Effacer</button>
     <span id="f-count" class="text-xs text-gray-400 ml-auto self-center"></span>
@@ -172,8 +175,6 @@ body{font-family:system-ui,sans-serif}
         <input id="form-spec" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" readonly></div>
       <div><label class="text-xs text-gray-400 block mb-1">Région / Ville</label>
         <input id="form-region" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" readonly></div>
-      <div><label class="text-xs text-gray-400 block mb-1">Zone géographique d'intervention</label>
-        <input id="form-zone" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
       <div><label class="text-xs text-gray-400 block mb-1">Nombre de sites d'intervention</label>
         <input id="form-nb-sites" type="number" min="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
       <div><label class="text-xs text-gray-400 block mb-1">CA annuel estimé (€)</label>
@@ -182,10 +183,22 @@ body{font-family:system-ui,sans-serif}
         <input id="form-ca-realise" type="number" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Chiffre d'affaires réel"></div>
       <div><label class="text-xs text-gray-400 block mb-1">CA réalisé N-2 (€)</label>
         <input id="form-ca-realise-n2" type="number" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Chiffre d'affaires réel"></div>
+      <div class="md:col-span-2"><label class="text-xs text-gray-400 block mb-1">Montant des contrats au budget de fonctionnement (€)</label>
+        <input id="form-montant" type="number" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
       <div class="md:col-span-2"><label class="text-xs text-gray-400 block mb-1">Notes</label>
         <input id="form-notes" type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+      <div class="col-span-2 md:col-span-4"><label class="text-xs text-gray-400 block mb-1">Zone géographique d'intervention</label>
+        <div id="form-zones" class="grid grid-cols-1 md:grid-cols-2 gap-1"></div></div>
+    </div>
+    <div class="mt-5 pt-4 border-t border-gray-100">
+      <div class="flex items-center justify-between mb-2">
+        <h4 class="font-semibold text-gray-700 text-sm">Conformité réglementaire <span class="text-xs font-normal text-gray-400">(renseignée par les agents)</span></h4>
+        <span id="conf-maj" class="text-xs text-gray-400"></span>
+      </div>
+      <div id="conf-body" class="space-y-1 text-sm"></div>
     </div>
   </div>
+  <div id="form-block-alert" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-4 mb-4 text-amber-800 text-sm"></div>
 
   <div id="form-elim-alert" class="hidden bg-red-50 border border-red-300 rounded-xl p-4 mb-4 text-red-700 text-sm">
     ⚠️ <strong>Critère éliminatoire :</strong> <span id="elim-detail"></span>
@@ -339,7 +352,7 @@ body{font-family:system-ui,sans-serif}
 <div id="modal-import" class="modal-overlay hidden">
   <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md mx-4">
     <h3 class="font-bold text-gray-800 mb-1">Importer des fournisseurs</h3>
-    <p class="text-sm text-gray-400 mb-4">Colonnes : <strong>nom</strong>, <strong>numero</strong>, <strong>Code Fournisseur</strong>, <strong>Corps de métier</strong> (ou spécialité), <strong>Code corps de métier</strong>, <strong>région</strong> (ou <em>Ville</em>). Options : <em>ca_annuel</em>, <em>ca_realise</em>, <em>notes</em>.</p>
+    <p class="text-sm text-gray-400 mb-4">Colonnes : <strong>nom</strong>, <strong>numero</strong>, <strong>Code Fournisseur</strong>, <strong>Corps de métier</strong> (ou spécialité), <strong>Code corps de métier</strong>, <strong>région</strong> (ou <em>Ville</em>). Options : <em>ca_annuel</em>, <em>ca_realise</em>, <em>Montant des contrats au budget de fonctionnement</em>, <em>notes</em>.</p>
     <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer hover:border-blue-400 mb-4" onclick="document.getElementById('imp-file').click()">
       <p class="text-gray-400 text-sm">Cliquez pour choisir un fichier CSV ou Excel</p>
     </div>
@@ -393,10 +406,20 @@ body{font-family:system-ui,sans-serif}
 <script>
 // ── CONSTANTES ───────────────────────────────────────────
 const ALL_SVC = ['Juridique','Comptabilité','Opérationnel','Achats','Direction'];
+const ZONES = [
+  {nom:"Littoral (Côte d'Opale & Dunes de Flandre)", info:"62 et 59 - Dunkerque, Calais, Boulogne-sur-Mer, Le Touquet, Berck"},
+  {nom:"Flandre intérieure et Audomarois", info:"59 et 62 - Saint-Omer, Hazebrouck, Bailleul, Cassel"},
+  {nom:"Métropole lilloise (et Pévèle)", info:"59 (nord-est du 62 en périphérie) - Lille, Roubaix, Tourcoing, Villeneuve-d'Ascq, Lambersart"},
+  {nom:"Bassin minier et Artois", info:"62 et 59 - Lens, Béthune, Arras, Douai, Valenciennes"},
+  {nom:"Sud rural : Cambrésis, Avesnois et Ternois", info:"59 et 62 - Cambrai, Maubeuge, Avesnes-sur-Helpe, Saint-Pol-sur-Ternoise"},
+  {nom:"Autres régions", info:""}
+];
+const DEC_LBL = {A_CHALLENGER:'A CHALLENGER', EN_COURS:'EN COURS', ATTENTE_CONFORMITE:'CONFORMITÉ EN ATTENTE', NON_CONFORME:'NON CONFORME'};
+function decLbl(d){return DEC_LBL[d]||d}
 const SVC_COLORS = {Juridique:'#7c3aed',Comptabilité:'#0891b2',Opérationnel:'#059669',Achats:'#d97706',Direction:'#1d4ed8'};
 
 const DEF_CFG = {
-  cfgVersion: 2,
+  cfgVersion: 3,
   adminPassword: 'admin2024',
   users: [
     {id:'u0', login:'admin', password:'admin2024', nom:'Administrateur', service:'Direction', actif:true}
@@ -408,31 +431,27 @@ const DEF_CFG = {
     axe1:[
       {key:'substitution',label:'Dépendance vis-à-vis du fournisseur',              weight:20, eliminatory:false, eliminatoryThreshold:1, services:['Opérationnel','Achats'],
        modalities:'5:monopole/très rare | 3:substitution possible | 1:commodité remplaçable'},
-      {key:'quality',    label:'Performance qualité / satisfaction', weight:20, eliminatory:false, eliminatoryThreshold:1, services:['Opérationnel'],
+      {key:'quality',    label:'Performance qualité / satisfaction', weight:25, eliminatory:false, eliminatoryThreshold:1, services:['Opérationnel'],
        modalities:'5:0 litige/conformité>99% | 3:écarts mineurs | 1:litiges récurrents'},
-      {key:'delays',     label:'Respect des délais',                 weight:15, eliminatory:false, eliminatoryThreshold:1, services:['Opérationnel'],
+      {key:'delays',     label:'Respect des délais',                 weight:20, eliminatory:false, eliminatoryThreshold:1, services:['Opérationnel'],
        modalities:'5:>97% | 4:93-97% | 3:88-93% | 2:80-88% | 1:<80%'},
-      {key:'pricing',    label:'Compétitivité tarifaire',            weight:20, eliminatory:false, eliminatoryThreshold:1, services:['Achats'],
+      {key:'pricing',    label:'Compétitivité tarifaire',            weight:15, eliminatory:false, eliminatoryThreshold:1, services:['Achats'],
        modalities:'5:prix marché -10% | 3:dans la norme | 1:prix >15% marché'},
+      {key:'suivi_admin', label:"Suivi administratif (transmission des rapports d'intervention, photos...)", weight:15, eliminatory:false, eliminatoryThreshold:1, services:['Tous'],
+       modalities:'5:transmission systématique et complète | 3:transmission partielle ou tardive | 1:transmission rare ou absente'},
       {key:'innovation', label:'Force de proposition',               weight:5, eliminatory:false, eliminatoryThreshold:1, services:['Tous'],
        modalities:'5:partenaire innovant | 3:bon partenaire | 1:aucune VA spécifique'},
     ],
     axe2:[
-      {key:'social',    label:'Conformité sociale (URSSAF)', weight:25, eliminatory:true, eliminatoryThreshold:1, hasExpiry:true, services:['Juridique'],
-       modalities:'5:attestations valides à jour | 0:absentes ou invalides ⚠️ ÉLIMINATOIRE'},
-      {key:'fiscal',    label:'Conformité fiscale (DGFiP)',  weight:25, eliminatory:true, eliminatoryThreshold:1, hasExpiry:true, services:['Comptabilité','Juridique'],
-       modalities:'5:certificat DGFiP valide | 0:absent ou procédure collective ⚠️ ÉLIMINATOIRE'},
-      {key:'financial', label:'Solidité financière',        weight:20, eliminatory:false, eliminatoryThreshold:1, services:['Comptabilité'],
+      {key:'financial', label:'Solidité financière',        weight:100, eliminatory:false, eliminatoryThreshold:1, services:['Comptabilité'],
        modalities:'5:score BdF A | 3:B-C | 1:D-E | 0:procédure collective'},
-      {key:'insurance', label:'Couverture assurance (RC Pro)',weight:15,eliminatory:true, eliminatoryThreshold:1, hasExpiry:true, services:['Juridique'],
-       modalities:'5:RC Pro adéquate et valide | 0:aucune assurance ⚠️ ÉLIMINATOIRE'},
     ]
   }
 };
 
 // ── STATE ────────────────────────────────────────────────
 let ST = {user:null, service:null, userId:null, page:'login',
-          suppId:null, formData:{}, impBuf:[], admOpen:false, cfg:null, suppliers:{}};
+          suppId:null, formData:{}, impBuf:[], admOpen:false, cfg:null, suppliers:{}, compliance:{}};
 
 // ── STORAGE ──────────────────────────────────────────────
 const Store = {
@@ -460,15 +479,31 @@ const Calc = {
     });
     return out;
   },
+  // Conformité réglementaire (alimentée par les agents)
+  conf(s){
+    const c=(s.codeFournisseur&&ST.compliance[s.codeFournisseur])||{};
+    const items=[['social','Conformité sociale (URSSAF)'],['fiscal','Conformité fiscale (DGFiP)'],['assurance','Couverture assurance (RC Pro)']]
+      .map(([k,l])=>({k,l,statut:c[k+'_statut']||null,anomalies:c[k+'_anomalies']||''}));
+    const nonConf=items.filter(i=>i.statut==='NON_CONFORME');
+    const manquants=items.filter(i=>!i.statut);
+    return {items,nonConf,manquants,ok:nonConf.length===0&&manquants.length===0,
+      procedure:c.procedure_collective||null,procedureDetail:c.procedure_detail||'',majLe:c.maj_le||'',majPar:c.maj_par||''};
+  },
   decision(s){
+    const cf=this.conf(s);
+    if(cf.nonConf.length)return 'NON_CONFORME';
+    if(cf.manquants.length)return 'ATTENTE_CONFORMITE';
     if(this.pct(s)===0)return 'INCOMPLET';
     if(this.elim(s).length>0)return 'ELIMINER';
     const s1=this.axeScore(s,'axe1'),s2=this.axeScore(s,'axe2');
     if(s1==null||s2==null)return 'EN_COURS';
     const v=s1>=30,r=s2>=35?'lo':s2>=20?'mi':'hi';
-    if(v&&r==='lo')return 'CONSERVER';if(v&&r==='mi')return 'MAINTENIR';
-    if(!v&&r==='lo')return 'REGROUPER';return 'ELIMINER';
+    if(v&&r==='lo')return 'CONSERVER';
+    if((v&&r==='mi')||(!v&&r==='lo'))return 'A_CHALLENGER';
+    return 'ELIMINER';
   },
+  // Décision retenue : décision validée si elle existe, sinon proposition automatique
+  final(s){const m=s.manualDecision;if(m==='MAINTENIR'||m==='REGROUPER')return 'A_CHALLENGER';return m||this.decision(s)},
   scores(s){const s1=this.axeScore(s,'axe1'),s2=this.axeScore(s,'axe2');return{s1,s2,total:(s1!=null&&s2!=null)?s1+s2:null}},
   canEdit(c){if(ST.service==='Direction')return true;const sv=c.services||['Tous'];return sv.includes('Tous')||sv.includes(ST.service)},
   svcLabel(c){const sv=c.services||['Tous'];return sv.includes('Tous')?'Tous':sv.join(', ')}
@@ -484,7 +519,7 @@ function fmt(n){return n?Number(n).toLocaleString('fr-FR')+'€':'—'}
 const SUPABASE_URL = 'https://zznhgduskwhcnegxuxqz.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6bmhnZHVza3doY25lZ3h1eHF6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5OTM0MTYsImV4cCI6MjEwNzU2OTQxNn0.4U3YzL9TSUUQy-GfyJ8EMJt9I_LX5s2drI_--dJKKl8';
 
-let _sbClient = null, _sbChannel = null, _sbUsersChannel = null;
+let _sbClient = null, _sbChannel = null, _sbUsersChannel = null, _sbConfChannel = null;
 
 const SB = {
   ok(){ return !!_sbClient; },
@@ -498,7 +533,8 @@ const SB = {
       const el = document.getElementById('sb-status'); if(el) el.classList.remove('hidden');
       this.subscribeSuppliers();
       this.subscribeUsers();
-      await Promise.all([this.loadAll(), this.loadUsers()]);
+      this.subscribeCompliance();
+      await Promise.all([this.loadAll(), this.loadUsers(), this.loadCompliance()]);
     }catch(e){
       console.warn('Supabase non disponible:', e.message);
       _sbClient = null;
@@ -550,8 +586,30 @@ const SB = {
       }).subscribe();
   },
 
-  toRow(s){ return {id:s.id, name:s.name, numero:s.numero||'', code_fournisseur:s.codeFournisseur||'', specialty:s.specialty||'', code_corps:s.codeCorps||'', region:s.region||'', ca_annuel:s.caAnnuel||0, ca_realise:s.caRealise||0, ca_realise_n2:s.caRealiseN2||0, zone_intervention:s.zoneIntervention||'', nb_sites:s.nbSites||0, notes:s.notes||'', scores:s.scores||{}, comments:s.comments||{}, expiries:s.expiries||{}, manual_decision:s.manualDecision||null, decision_comment:s.decisionComment||'', owner:s.owner||'', deadline:s.deadline||null, actions:s.actions||'', updated_by:s.updatedBy||'', updated_at:s.updatedAt||new Date().toISOString(), created_at:s.createdAt||new Date().toISOString()}; },
-  fromRow(r){ return {id:r.id, name:r.name, numero:r.numero||'', codeFournisseur:r.code_fournisseur||'', specialty:r.specialty||'', codeCorps:r.code_corps||'', region:r.region||'', caAnnuel:r.ca_annuel||0, caRealise:r.ca_realise||0, caRealiseN2:r.ca_realise_n2||0, zoneIntervention:r.zone_intervention||'', nbSites:r.nb_sites||0, notes:r.notes||'', scores:r.scores||{}, comments:r.comments||{}, expiries:r.expiries||{}, manualDecision:r.manual_decision||null, decisionComment:r.decision_comment||'', owner:r.owner||'', deadline:r.deadline||'', actions:r.actions||'', updatedBy:r.updated_by||'', updatedAt:r.updated_at||'', createdAt:r.created_at||''}; },
+  toRow(s){ return {id:s.id, name:s.name, numero:s.numero||'', code_fournisseur:s.codeFournisseur||'', specialty:s.specialty||'', code_corps:s.codeCorps||'', region:s.region||'', ca_annuel:s.caAnnuel||0, ca_realise:s.caRealise||0, ca_realise_n2:s.caRealiseN2||0, montant_contrats:s.montantContrats||0, zone_intervention:s.zoneIntervention||'', nb_sites:s.nbSites||0, notes:s.notes||'', scores:s.scores||{}, comments:s.comments||{}, expiries:s.expiries||{}, manual_decision:s.manualDecision||null, decision_comment:s.decisionComment||'', owner:s.owner||'', deadline:s.deadline||null, actions:s.actions||'', updated_by:s.updatedBy||'', updated_at:s.updatedAt||new Date().toISOString(), created_at:s.createdAt||new Date().toISOString()}; },
+  fromRow(r){ return {id:r.id, name:r.name, numero:r.numero||'', codeFournisseur:r.code_fournisseur||'', specialty:r.specialty||'', codeCorps:r.code_corps||'', region:r.region||'', caAnnuel:r.ca_annuel||0, caRealise:r.ca_realise||0, caRealiseN2:r.ca_realise_n2||0, montantContrats:r.montant_contrats||0, zoneIntervention:r.zone_intervention||'', nbSites:r.nb_sites||0, notes:r.notes||'', scores:r.scores||{}, comments:r.comments||{}, expiries:r.expiries||{}, manualDecision:r.manual_decision||null, decisionComment:r.decision_comment||'', owner:r.owner||'', deadline:r.deadline||'', actions:r.actions||'', updatedBy:r.updated_by||'', updatedAt:r.updated_at||'', createdAt:r.created_at||''}; },
+
+  // ── CONFORMITÉ (lecture seule, écrite par les agents) ────
+  async loadCompliance(){
+    if(!_sbClient) return;
+    try{
+      const {data, error} = await _sbClient.from('supplier_compliance').select('*');
+      if(error) throw error;
+      ST.compliance = {};
+      (data||[]).forEach(r => { ST.compliance[r.code_fournisseur] = r; });
+      App.refreshView();
+    }catch(e){ console.warn('SB loadCompliance:', e.message); }
+  },
+
+  subscribeCompliance(){
+    if(!_sbClient || _sbConfChannel) return;
+    _sbConfChannel = _sbClient.channel('compliance-rt')
+      .on('postgres_changes', {event:'*', schema:'public', table:'supplier_compliance'}, payload => {
+        if(payload.eventType === 'DELETE'){ delete ST.compliance[payload.old.code_fournisseur]; }
+        else{ ST.compliance[payload.new.code_fournisseur] = payload.new; }
+        App.refreshView();
+      }).subscribe();
+  },
 
   // ── UTILISATEURS ─────────────────────────────────────────
   async loadUsers(){
@@ -645,6 +703,7 @@ const App = {
   logout(){
     if(_sbChannel){_sbChannel.unsubscribe();_sbChannel=null;}
     if(_sbUsersChannel){_sbUsersChannel.unsubscribe();_sbUsersChannel=null;}
+    if(_sbConfChannel){_sbConfChannel.unsubscribe();_sbConfChannel=null;}
     ST.user=null;ST.service=null;ST.userId=null;
     Store.save('fg_ses',null);
     document.getElementById('l-login').value='';
@@ -674,6 +733,12 @@ const App = {
     if(p==='admin')this.renderAdm();
   },
 
+  refreshView(){
+    if(ST.page==='suppliers')this.renderList();
+    if(ST.page==='dashboard')this.renderDB();
+    if(ST.page==='supplier-form'){this.renderConf();this.renderAxe('axe1');this.renderAxe('axe2');this.updScores();}
+  },
+
   // ── LIST ───────────────────────────────────────────────
   renderList(){
     const search=(document.getElementById('f-search')?.value||'').toLowerCase();
@@ -690,8 +755,8 @@ const App = {
     if(search)list=list.filter(s=>s.name.toLowerCase().includes(search)||String(s.numero||'').toLowerCase().includes(search));
     if(spec)list=list.filter(s=>s.specialty===spec);
     if(reg)list=list.filter(s=>s.region===reg);
-    list=list.map(s=>({...s,_p:Calc.pct(s),_sc:Calc.scores(s),_d:s.manualDecision||Calc.decision(s)}));
-    if(dec==='A_TRAITER')list=list.filter(s=>s._d==='INCOMPLET'||s._d==='EN_COURS');
+    list=list.map(s=>({...s,_p:Calc.pct(s),_sc:Calc.scores(s),_d:Calc.final(s)}));
+    if(dec==='A_TRAITER')list=list.filter(s=>s._d==='INCOMPLET'||s._d==='EN_COURS'||s._d==='ATTENTE_CONFORMITE');
     else if(dec)list=list.filter(s=>s._d===dec);
     list.sort((a,b)=>a.name.localeCompare(b.name));
     document.getElementById('f-count').textContent=list.length+' fournisseur(s)';
@@ -709,7 +774,7 @@ const App = {
           <div class="h-1.5 bg-gray-100 rounded-full w-16 flex-shrink-0"><div class="h-full rounded-full ${s._p===100?'bg-green-500':s._p>0?'bg-blue-400':'bg-gray-200'}" style="width:${s._p}%"></div></div>
           <span class="text-xs text-gray-400">${s._p}%</span></div></td>
         <td class="px-4 py-3 font-semibold ${s._sc.total!=null?'text-blue-700':'text-gray-300'}">${sc}</td>
-        <td class="px-4 py-3"><span class="badge-${s._d} text-xs px-2 py-0.5 rounded-full font-medium">${s._d.replace('_',' ')}</span></td>
+        <td class="px-4 py-3"><span class="badge-${s._d} text-xs px-2 py-0.5 rounded-full font-medium">${decLbl(s._d)}</span></td>
         <td class="px-4 py-3 text-xs ${el.length?'text-red-500 font-medium':'text-gray-300'}">${el.length?'⚠️ '+el.length:'—'}</td>
         <td class="px-4 py-3"><button onclick="event.stopPropagation();App.delS('${s.id}')" class="text-gray-300 hover:text-red-400">✕</button></td>
       </tr>`;
@@ -734,28 +799,60 @@ const App = {
     document.getElementById('form-ca').value=s.caAnnuel||'';
     document.getElementById('form-ca-realise').value=s.caRealise||'';
     document.getElementById('form-ca-realise-n2').value=s.caRealiseN2||'';
-    document.getElementById('form-zone').value=s.zoneIntervention||'';
+    const zs=(s.zoneIntervention||'').split(';').map(x=>x.trim()).filter(Boolean);
+    document.getElementById('form-zones').innerHTML=ZONES.map((z,i)=>`<label class="flex items-start gap-2 text-sm text-gray-700 cursor-pointer" title="${esc(z.info)}">
+      <input type="checkbox" class="zone-cb mt-1" value="${esc(z.nom)}" ${zs.includes(z.nom)?'checked':''}>
+      <span>${esc(z.nom)}${z.info?`<span class="block text-xs text-gray-400">${esc(z.info)}</span>`:''}</span></label>`).join('');
+    document.getElementById('form-montant').value=s.montantContrats||'';
     document.getElementById('form-nb-sites').value=s.nbSites||'';
     document.getElementById('form-notes').value=s.notes||'';
-    document.getElementById('form-man-dec').value=s.manualDecision||'';
+    document.getElementById('form-man-dec').value=(s.manualDecision==='MAINTENIR'||s.manualDecision==='REGROUPER')?'A_CHALLENGER':(s.manualDecision||'');
     document.getElementById('form-dec-cmt').value=s.decisionComment||'';
     document.getElementById('form-owner').value=s.owner||'';
     document.getElementById('form-deadline').value=s.deadline||'';
     document.getElementById('form-actions').value=s.actions||'';
-    this.renderAxe('axe1');this.renderAxe('axe2');this.updScores();
+    this.renderConf();this.renderAxe('axe1');this.renderAxe('axe2');this.updScores();
     document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
     document.getElementById('page-supplier-form').classList.add('active');
     ST.page='supplier-form';window.scrollTo(0,0);
   },
 
+  renderConf(){
+    const cf=Calc.conf(ST.formData);
+    const badge=st=>st==='CONFORME'?'<span class="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-medium">Conforme</span>'
+      :st==='NON_CONFORME'?'<span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-medium">Non conforme</span>'
+      :'<span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 font-medium">Non renseigné</span>';
+    let html=cf.items.map(i=>`<div class="flex items-start justify-between gap-3 py-1">
+      <div><span class="text-gray-700">${esc(i.l)}</span>${i.statut==='NON_CONFORME'&&i.anomalies?`<p class="text-xs text-red-600 mt-0.5">${esc(i.anomalies)}</p>`:''}</div>
+      <div class="shrink-0">${badge(i.statut)}</div></div>`).join('');
+    const pb=cf.procedure==='EN_COURS'?'<span class="text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 font-medium">Oui</span>'
+      :cf.procedure==='AUCUNE'?'<span class="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-medium">Non</span>'
+      :'<span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 font-medium">Non renseigné</span>';
+    html+=`<div class="flex items-start justify-between gap-3 py-1 border-t border-gray-50 mt-1 pt-2">
+      <div><span class="text-gray-700">Procédure collective en cours (Kbis)</span> <span class="text-xs text-gray-400">information, non éliminatoire</span>${cf.procedure==='EN_COURS'&&cf.procedureDetail?`<p class="text-xs text-orange-600 mt-0.5">${esc(cf.procedureDetail)}</p>`:''}</div>
+      <div class="shrink-0">${pb}</div></div>`;
+    if(!ST.formData.codeFournisseur)html+='<p class="text-xs text-red-500 mt-1">Pas de Code Fournisseur : les résultats des agents ne peuvent pas être rattachés à cette fiche.</p>';
+    document.getElementById('conf-body').innerHTML=html;
+    document.getElementById('conf-maj').textContent=cf.majLe?'Mis à jour le '+new Date(cf.majLe).toLocaleString('fr-FR')+(cf.majPar?' par '+cf.majPar:''):'';
+    const ba=document.getElementById('form-block-alert');
+    if(cf.ok){ba.classList.add('hidden');}
+    else{
+      ba.classList.remove('hidden');
+      ba.innerHTML=cf.nonConf.length
+        ?'🔒 <strong>Notation bloquée :</strong> '+cf.nonConf.map(i=>esc(i.l)).join(', ')+' non conforme(s).'
+        :'🔒 <strong>Notation bloquée :</strong> en attente de la conformité ('+cf.manquants.map(i=>esc(i.l)).join(', ')+').';
+    }
+  },
+
   renderAxe(axe){
     const cont=document.getElementById(axe+'-body');
     const cs=ST.cfg.criteria[axe];
-    const mine=cs.filter(c=>Calc.canEdit(c)),others=cs.filter(c=>!Calc.canEdit(c));
+    const bloque=!Calc.conf(ST.formData).ok;
+    const mine=bloque?[]:cs.filter(c=>Calc.canEdit(c)),others=bloque?cs:cs.filter(c=>!Calc.canEdit(c));
     let html='';
     mine.forEach(c=>{html+=this.renderCrit(c,true)});
     if(others.length){
-      html+=`<div class="px-5 py-2 bg-gray-100 text-xs text-gray-400 font-semibold uppercase tracking-wide">Critères d'autres services — lecture seule</div>`;
+      html+=`<div class="px-5 py-2 bg-gray-100 text-xs text-gray-400 font-semibold uppercase tracking-wide">${bloque?'Notation bloquée - lecture seule':"Critères d'autres services - lecture seule"}</div>`;
       others.forEach(c=>{html+=this.renderCrit(c,false)});
     }
     cont.innerHTML=html;
@@ -809,7 +906,7 @@ const App = {
     </div>`;
   },
 
-  setScore(k,v){ST.formData.scores[k]=v;const axe=ST.cfg.criteria.axe1.find(x=>x.key===k)?'axe1':'axe2';this.renderAxe(axe);this.updScores()},
+  setScore(k,v){if(!Calc.conf(ST.formData).ok)return;ST.formData.scores[k]=v;const axe=ST.cfg.criteria.axe1.find(x=>x.key===k)?'axe1':'axe2';this.renderAxe(axe);this.updScores()},
   setComment(k,v){ST.formData.comments[k]=v},
   setExpiry(k,v){ST.formData.expiries[k]=v},
 
@@ -820,10 +917,10 @@ const App = {
     document.getElementById('form-total').textContent=sc.total!=null?sc.total.toFixed(1):'—';
     document.getElementById('form-pct').textContent=p+'%';
     document.getElementById('form-bar').style.width=p+'%';
-    document.getElementById('form-auto-dec').innerHTML=`<span class="badge-${dec} text-xs px-2 py-0.5 rounded-full font-medium">${dec.replace('_',' ')}</span>`;
+    document.getElementById('form-auto-dec').innerHTML=`<span class="badge-${dec} text-xs px-2 py-0.5 rounded-full font-medium">${decLbl(dec)}</span>`;
     const fin=document.getElementById('form-man-dec').value||dec;
     const db=document.getElementById('form-dec-badge');
-    db.className=`badge-${fin} px-3 py-1 rounded-full text-sm font-semibold`;db.textContent=fin.replace('_',' ');
+    db.className=`badge-${fin} px-3 py-1 rounded-full text-sm font-semibold`;db.textContent=decLbl(fin);
     const ea=document.getElementById('form-elim-alert');
     if(el.length){ea.classList.remove('hidden');document.getElementById('elim-detail').textContent=el.join(' | ');}
     else ea.classList.add('hidden');
@@ -837,7 +934,8 @@ const App = {
     s.caAnnuel=parseFloat(document.getElementById('form-ca').value)||0;
     s.caRealise=parseFloat(document.getElementById('form-ca-realise').value)||0;
     s.caRealiseN2=parseFloat(document.getElementById('form-ca-realise-n2').value)||0;
-    s.zoneIntervention=document.getElementById('form-zone').value.trim();
+    s.zoneIntervention=[...document.querySelectorAll('.zone-cb:checked')].map(c=>c.value).join('; ');
+    s.montantContrats=parseFloat(document.getElementById('form-montant').value)||0;
     s.nbSites=parseInt(document.getElementById('form-nb-sites').value)||0;
     s.notes=document.getElementById('form-notes').value;
     s.scores={...ST.formData.scores};s.comments={...ST.formData.comments};s.expiries={...ST.formData.expiries};
@@ -877,6 +975,7 @@ const App = {
       region:         g('région','Région','region','Region','RÉGION','zone','Zone','Ville','ville','VILLE'),
       caAnnuel:       parseFloat(g('ca_annuel','CA annuel','CA','ca')||0)||0,
       caRealise:      parseFloat(g('ca_realise','CA réalisé','ca_realise','chiffre affaires','chiffre_affaires')||0)||0,
+      montantContrats:parseFloat(g('Montant des contrats au budget de fonctionnement','montant des contrats au budget de fonctionnement','Montant contrats','montant_contrats')||0)||0,
       notes:          g('notes','Notes','remarques'),
     };
   },
@@ -928,13 +1027,14 @@ const App = {
         existing.region=r.region||existing.region;
         if(r.caAnnuel)existing.caAnnuel=r.caAnnuel;
         if(r.caRealise)existing.caRealise=r.caRealise;
+        if(r.montantContrats)existing.montantContrats=r.montantContrats;
         if(r.notes)existing.notes=r.notes;
         existing.updatedAt=new Date().toISOString();existing.updatedBy=ST.user;
         upsertList.push(existing);updated++;
       } else {
         const id=uid();
         const s={id,name:r.name,numero:r.numero,codeFournisseur:r.codeFournisseur||'',specialty:r.specialty,codeCorps:r.codeCorps||'',region:r.region,
-          caAnnuel:r.caAnnuel,caRealise:r.caRealise,notes:r.notes,
+          caAnnuel:r.caAnnuel,caRealise:r.caRealise,montantContrats:r.montantContrats,notes:r.notes,
           scores:{},comments:{},expiries:{},manualDecision:null,decisionComment:'',owner:'',deadline:'',actions:'',
           createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),updatedBy:ST.user};
         ST.suppliers[id]=s;upsertList.push(s);added++;
@@ -977,11 +1077,11 @@ const App = {
     if(!list.length){this.toast('Aucun fournisseur.','red');return;}
     const allC=[...ST.cfg.criteria.axe1,...ST.cfg.criteria.axe2];
     const rows=list.map(s=>{
-      const sc=Calc.scores(s),p=Calc.pct(s),dec=s.manualDecision||Calc.decision(s);
+      const sc=Calc.scores(s),p=Calc.pct(s),dec=Calc.final(s);
       const row={'N° Fournisseur':s.numero||'','Code Fournisseur':s.codeFournisseur||'','Raison sociale':s.name,'Spécialité':s.specialty||'','Code corps de métier':s.codeCorps||'',
-        'Région':s.region||'','CA annuel estimé':s.caAnnuel||0,'CA réalisé N-1':s.caRealise||0,
+        'Région':s.region||'','CA annuel estimé':s.caAnnuel||0,'CA réalisé N-1':s.caRealise||0,'Montant des contrats au budget de fonctionnement':s.montantContrats||0,
         'Complétude %':p,'Score Axe1':sc.s1!=null?+sc.s1.toFixed(2):'','Score Axe2':sc.s2!=null?+sc.s2.toFixed(2):'',
-        'Score total':sc.total!=null?+sc.total.toFixed(2):'','Décision':dec,
+        'Score total':sc.total!=null?+sc.total.toFixed(2):'','Décision':decLbl(dec),
         'Responsable':s.owner||'','Échéance':s.deadline||'','Actions':s.actions||'','Commentaire':s.decisionComment||''};
       allC.forEach(c=>{row['Note - '+c.label]=s.scores?.[c.key]??'';row['Cmnt - '+c.label]=s.comments?.[c.key]||''});
       return row;
@@ -1014,9 +1114,9 @@ const App = {
   // ── DASHBOARD ──────────────────────────────────────────
   renderDB(){
     const list=Object.values(ST.suppliers),total=list.length;
-    const decs={CONSERVER:0,MAINTENIR:0,REGROUPER:0,ELIMINER:0,EN_COURS:0,INCOMPLET:0};
+    const decs={CONSERVER:0,A_CHALLENGER:0,ELIMINER:0,EN_COURS:0,INCOMPLET:0,ATTENTE_CONFORMITE:0,NON_CONFORME:0};
     let totP=0;
-    list.forEach(s=>{const d=s.manualDecision||Calc.decision(s);decs[d]=(decs[d]||0)+1;totP+=Calc.pct(s)});
+    list.forEach(s=>{const d=Calc.final(s);decs[d]=(decs[d]||0)+1;totP+=Calc.pct(s)});
     const avgP=total?Math.round(totP/total):0;
     document.getElementById('db-stats').innerHTML=[
       {v:total,l:'Fournisseurs',c:'text-gray-800'},{v:avgP+'%',l:'Complétude moy.',c:'text-blue-600'},
@@ -1024,21 +1124,20 @@ const App = {
     ].map(x=>`<div class="bg-white rounded-xl shadow p-4 text-center"><div class="text-3xl font-bold ${x.c}">${x.v}</div><div class="text-xs text-gray-400 mt-1">${x.l}</div></div>`).join('');
 
     const mq=[
-      {l:'Valeur forte\n+ Risque faible',d:'CONSERVER',c:'bg-green-100 border-green-300 text-green-800',fn:s=>{const sc=Calc.scores(s);return sc.s1>=30&&sc.s2>=35&&!Calc.elim(s).length&&sc.s1!=null&&sc.s2!=null}},
-      {l:'Valeur forte\n+ Risque moyen',d:'MAINTENIR',c:'bg-yellow-100 border-yellow-300 text-yellow-800',fn:s=>{const sc=Calc.scores(s);return sc.s1>=30&&sc.s2>=20&&sc.s2<35&&!Calc.elim(s).length&&sc.s1!=null&&sc.s2!=null}},
-      {l:'Valeur faible\n+ Risque faible',d:'REGROUPER',c:'bg-blue-100 border-blue-300 text-blue-800',fn:s=>{const sc=Calc.scores(s);return sc.s1<30&&sc.s2>=35&&!Calc.elim(s).length&&sc.s1!=null&&sc.s2!=null}},
-      {l:'Valeur faible\n+ Risque élevé',d:'ELIMINER',c:'bg-red-100 border-red-300 text-red-800',fn:s=>(s.manualDecision||Calc.decision(s))==='ELIMINER'},
+      {l:'Valeur forte\n+ Risque faible',d:'CONSERVER',c:'bg-green-100 border-green-300 text-green-800'},
+      {l:'Valeur forte + Risque moyen\nou Valeur faible + Risque faible',d:'A_CHALLENGER',c:'bg-purple-100 border-purple-300 text-purple-800'},
+      {l:'Autres cas',d:'ELIMINER',c:'bg-red-100 border-red-300 text-red-800'},
     ];
     document.getElementById('matrix-grid').innerHTML=mq.map(q=>`<div class="border-2 ${q.c} rounded-xl p-3 text-center">
-      <div class="text-2xl font-bold mb-1">${list.filter(q.fn).length}</div>
-      <div class="text-xs font-medium">${q.d}</div>
+      <div class="text-2xl font-bold mb-1">${list.filter(s=>Calc.final(s)===q.d).length}</div>
+      <div class="text-xs font-medium">${decLbl(q.d)}</div>
       <div class="text-xs opacity-60 mt-0.5 whitespace-pre-line leading-tight">${q.l}</div></div>`).join('');
 
     if(decChart)decChart.destroy();
     const ctx=document.getElementById('dec-chart').getContext('2d');
     const lbls=Object.keys(decs).filter(k=>decs[k]>0);
-    const cols={A_CHALLENGER:'#9333ea',CONSERVER:'#16a34a',MAINTENIR:'#d97706',REGROUPER:'#2563eb',ELIMINER:'#dc2626',EN_COURS:'#6b7280',INCOMPLET:'#d1d5db'};
-    decChart=new Chart(ctx,{type:'doughnut',data:{labels:lbls,datasets:[{data:lbls.map(l=>decs[l]),backgroundColor:lbls.map(l=>cols[l]),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}});
+    const cols={ATTENTE_CONFORMITE:'#fbbf24',NON_CONFORME:'#7f1d1d',A_CHALLENGER:'#9333ea',CONSERVER:'#16a34a',MAINTENIR:'#d97706',REGROUPER:'#2563eb',ELIMINER:'#dc2626',EN_COURS:'#6b7280',INCOMPLET:'#d1d5db'};
+    decChart=new Chart(ctx,{type:'doughnut',data:{labels:lbls.map(decLbl),datasets:[{data:lbls.map(l=>decs[l]),backgroundColor:lbls.map(l=>cols[l]),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}});
 
     const bySp={};
     list.forEach(s=>{const k=s.specialty||'Sans spécialité';if(!bySp[k])bySp[k]={t:0,c:0};bySp[k].t++;bySp[k].c+=Calc.pct(s)});
@@ -1048,15 +1147,15 @@ const App = {
         <div class="h-1.5 bg-gray-100 rounded-full"><div class="h-full ${avg>=80?'bg-green-400':avg>=40?'bg-blue-400':'bg-red-300'} rounded-full" style="width:${avg}%"></div></div></div>`;
     }).join('')||'<p class="text-gray-400 text-xs">Aucune donnée.</p>';
 
-    const aTraiter=list.filter(s=>{const d=s.manualDecision||Calc.decision(s);return d==='INCOMPLET'||d==='EN_COURS';}).sort((a,b)=>a.name.localeCompare(b.name));
+    const aTraiter=list.filter(s=>{const d=Calc.final(s);return d==='INCOMPLET'||d==='EN_COURS'||d==='ATTENTE_CONFORMITE';}).sort((a,b)=>a.name.localeCompare(b.name));
     document.getElementById('prio-count').textContent='('+aTraiter.length+')';
     document.getElementById('prio-list').innerHTML=aTraiter.map(s=>{
-      const d=s.manualDecision||Calc.decision(s);
+      const d=Calc.final(s);
       const p=Calc.pct(s);
       const el=Calc.elim(s);
       return `<div class="flex justify-between items-center py-1 border-b border-gray-50 cursor-pointer hover:bg-gray-50 px-1 rounded" onclick="App.openS('${s.id}')">
         <span class="text-gray-700 truncate max-w-[70%]">${esc(s.name)}</span>
-        <span class="text-xs flex-shrink-0 ${el.length?'text-red-500 font-medium':p===0?'text-gray-400':'text-blue-500'}">${el.length?'⚠️ éliminatoire':p===0?'non commencé':p+'% saisi'}</span>
+        <span class="text-xs flex-shrink-0 ${el.length?'text-red-500 font-medium':p===0?'text-gray-400':'text-blue-500'}">${d==='ATTENTE_CONFORMITE'?'conformité en attente':el.length?'⚠️ éliminatoire':p===0?'non commencé':p+'% saisi'}</span>
       </div>`;
     }).join('')||'<p class="text-gray-400 text-xs">Tous les fournisseurs sont traités ✓</p>';
   },
