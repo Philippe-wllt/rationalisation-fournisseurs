@@ -216,16 +216,16 @@ body{font-family:system-ui,sans-serif}
   <div class="bg-white rounded-xl shadow mb-4">
     <div class="px-5 py-4 border-b bg-blue-50 rounded-t-xl flex justify-between items-center">
       <h3 class="font-semibold text-blue-800">Critères stratégiques</h3>
-      <span class="text-blue-700 font-bold" id="axe1-sc">—/50</span>
+      <span class="text-blue-700 font-bold" id="axe1-sc">—/100</span>
     </div>
     <div id="axe1-body" class="divide-y divide-gray-100"></div>
   </div>
   <div class="bg-white rounded-xl shadow mb-4">
     <div class="px-5 py-4 border-b bg-amber-50 rounded-t-xl flex justify-between items-center">
-      <h3 class="font-semibold text-amber-800">Axe 2 — Conformité &amp; Risque</h3>
-      <span class="text-amber-700 font-bold" id="axe2-sc">—/50</span>
+      <h3 class="font-semibold text-amber-800">Solidité financière</h3>
+      <span class="text-xs text-amber-700">Information Kbis, non bloquante</span>
     </div>
-    <div id="axe2-body" class="divide-y divide-gray-100"></div>
+    <div id="fin-body" class="px-5 py-4 text-sm"></div>
   </div>
 
   <div class="bg-white rounded-xl shadow mb-4 p-5">
@@ -303,10 +303,8 @@ body{font-family:system-ui,sans-serif}
       <h3 class="font-semibold text-gray-700 mb-1">Pondérations</h3>
       <p class="text-xs text-gray-400 mb-4">La somme de chaque axe doit être égale à 100%.</p>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div><p class="text-sm font-medium text-blue-700 mb-2">Axe 1</p><div id="w-axe1" class="space-y-2"></div>
+        <div><p class="text-sm font-medium text-blue-700 mb-2">Critères stratégiques</p><div id="w-axe1" class="space-y-2"></div>
           <div class="flex justify-between mt-2 text-xs text-gray-400 font-medium">Total <span id="t-axe1" class="text-blue-700">0%</span></div></div>
-        <div><p class="text-sm font-medium text-amber-700 mb-2">Axe 2</p><div id="w-axe2" class="space-y-2"></div>
-          <div class="flex justify-between mt-2 text-xs text-gray-400 font-medium">Total <span id="t-axe2" class="text-amber-700">0%</span></div></div>
       </div>
       <button onclick="App.saveW()" class="mt-4 bg-blue-600 text-white text-sm px-4 py-2 rounded-lg hover:bg-blue-700">Sauvegarder</button>
     </div>
@@ -419,7 +417,7 @@ function decLbl(d){return DEC_LBL[d]||d}
 const SVC_COLORS = {Juridique:'#7c3aed',Comptabilité:'#0891b2',Opérationnel:'#059669',Achats:'#d97706',Direction:'#1d4ed8'};
 
 const DEF_CFG = {
-  cfgVersion: 3,
+  cfgVersion: 4,
   adminPassword: 'admin2024',
   users: [
     {id:'u0', login:'admin', password:'admin2024', nom:'Administrateur', service:'Direction', actif:true}
@@ -442,10 +440,7 @@ const DEF_CFG = {
       {key:'innovation', label:'Force de proposition',               weight:5, eliminatory:false, eliminatoryThreshold:1, services:['Tous'],
        modalities:'5:partenaire innovant | 3:bon partenaire | 1:aucune VA spécifique'},
     ],
-    axe2:[
-      {key:'financial', label:'Solidité financière',        weight:100, eliminatory:false, eliminatoryThreshold:1, services:['Comptabilité'],
-       modalities:'5:score BdF A | 3:B-C | 1:D-E | 0:procédure collective'},
-    ]
+    axe2:[]
   }
 };
 
@@ -467,7 +462,7 @@ const Calc = {
   axeScore(s,axe){
     const cs=ST.cfg.criteria[axe];let w=0,t=0;
     cs.forEach(c=>{if(s.scores&&s.scores[c.key]!=null){w+=(s.scores[c.key]/5)*c.weight;t+=c.weight;}});
-    return t===0?null:(w/100)*50;
+    return t===0?null:(w/100)*(ST.cfg.criteria.axe2.length?50:100);
   },
   elim(s){
     const out=[];
@@ -495,8 +490,12 @@ const Calc = {
     if(cf.manquants.length)return 'ATTENTE_CONFORMITE';
     if(this.pct(s)===0)return 'INCOMPLET';
     if(this.elim(s).length>0)return 'ELIMINER';
-    const s1=this.axeScore(s,'axe1'),s2=this.axeScore(s,'axe2');
-    if(s1==null||s2==null)return 'EN_COURS';
+    const s1=this.axeScore(s,'axe1');
+    if(s1==null)return 'EN_COURS';
+    // Règle provisoire (critères stratégiques seuls, sur 100) : à valider par l'équipe
+    if(!ST.cfg.criteria.axe2.length)return s1>=60?'CONSERVER':'A_CHALLENGER';
+    const s2=this.axeScore(s,'axe2');
+    if(s2==null)return 'EN_COURS';
     const v=s1>=30,r=s2>=35?'lo':s2>=20?'mi':'hi';
     if(v&&r==='lo')return 'CONSERVER';
     if((v&&r==='mi')||(!v&&r==='lo'))return 'A_CHALLENGER';
@@ -504,7 +503,7 @@ const Calc = {
   },
   // Décision retenue : décision validée si elle existe, sinon proposition automatique
   final(s){const m=s.manualDecision;if(m==='MAINTENIR'||m==='REGROUPER')return 'A_CHALLENGER';return m||this.decision(s)},
-  scores(s){const s1=this.axeScore(s,'axe1'),s2=this.axeScore(s,'axe2');return{s1,s2,total:(s1!=null&&s2!=null)?s1+s2:null}},
+  scores(s){const s1=this.axeScore(s,'axe1'),s2=this.axeScore(s,'axe2');const seul=!ST.cfg.criteria.axe2.length;return{s1,s2,total:seul?s1:((s1!=null&&s2!=null)?s1+s2:null)}},
   canEdit(c){if(ST.service==='Direction')return true;const sv=c.services||['Tous'];return sv.includes('Tous')||sv.includes(ST.service)},
   svcLabel(c){const sv=c.services||['Tous'];return sv.includes('Tous')?'Tous':sv.join(', ')}
 };
@@ -841,14 +840,13 @@ const App = {
         <input id="cm-an-${i.k}" type="text" placeholder="Éléments non conformes (obligatoire)" value="${esc(i.anomalies)}" class="${i.statut==='NON_CONFORME'?'':'hidden'} flex-1 min-w-[12rem] border border-gray-200 rounded px-2 py-0.5 text-xs">
         <button onclick="App.saveConfManuelle('${i.k}')" class="text-xs bg-cyan-600 hover:bg-cyan-700 text-white px-2 py-0.5 rounded">Enregistrer</button>
       </div>`:''}</div>`).join('');
-    const pb=cf.procedure==='EN_COURS'?'<span class="text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 font-medium">Oui</span>'
-      :cf.procedure==='AUCUNE'?'<span class="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-medium">Non</span>'
-      :'<span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 font-medium">Non renseigné</span>';
-    html+=`<div class="flex items-start justify-between gap-3 py-1 border-t border-gray-50 mt-1 pt-2">
-      <div><span class="text-gray-700">Procédure collective en cours (Kbis)</span> <span class="text-xs text-gray-400">information, non éliminatoire</span>${cf.procedure==='EN_COURS'&&cf.procedureDetail?`<p class="text-xs text-orange-600 mt-0.5">${esc(cf.procedureDetail)}</p>`:''}</div>
-      <div class="shrink-0">${pb}</div></div>`;
     if(!ST.formData.codeFournisseur)html+='<p class="text-xs text-red-500 mt-1">Pas de Code Fournisseur : les résultats des agents ne peuvent pas être rattachés à cette fiche.</p>';
     document.getElementById('conf-body').innerHTML=html;
+    document.getElementById('fin-body').innerHTML=cf.procedure==='EN_COURS'
+      ?`<div class="flex items-start gap-2 text-orange-700"><span>⚠️</span><div><strong>Procédure collective en cours</strong>${cf.procedureDetail?`<p class="text-sm mt-0.5">${esc(cf.procedureDetail)}</p>`:''}<p class="text-xs text-gray-400 mt-1">Pour information : ne bloque pas l'évaluation.</p></div></div>`
+      :cf.procedure==='AUCUNE'
+      ?'<div class="flex items-center gap-2 text-green-700"><span>✓</span><span>Aucune procédure collective en cours</span></div>'
+      :'<div class="text-gray-400 italic">Information Kbis non encore renseignée</div>';
     document.getElementById('conf-maj').textContent=cf.majLe?'Mis à jour le '+new Date(cf.majLe).toLocaleString('fr-FR')+(cf.majPar?' par '+cf.majPar:''):'';
     const ba=document.getElementById('form-block-alert');
     if(cf.ok){ba.classList.add('hidden');}
@@ -873,7 +871,7 @@ const App = {
   },
 
   renderAxe(axe){
-    const cont=document.getElementById(axe+'-body');
+    const cont=document.getElementById(axe+'-body');if(!cont)return;
     const cs=ST.cfg.criteria[axe];
     const bloque=!Calc.conf(ST.formData).ok;
     const mine=bloque?[]:cs.filter(c=>Calc.canEdit(c)),others=bloque?cs:cs.filter(c=>!Calc.canEdit(c));
@@ -940,8 +938,7 @@ const App = {
 
   updScores(){
     const s=ST.formData,sc=Calc.scores(s),p=Calc.pct(s),el=Calc.elim(s),dec=Calc.decision(s);
-    document.getElementById('axe1-sc').textContent=sc.s1!=null?sc.s1.toFixed(1)+'/50':'—/50';
-    document.getElementById('axe2-sc').textContent=sc.s2!=null?sc.s2.toFixed(1)+'/50':'—/50';
+    document.getElementById('axe1-sc').textContent=sc.s1!=null?sc.s1.toFixed(1)+'/100':'—/100';
     document.getElementById('form-total').textContent=sc.total!=null?sc.total.toFixed(1):'—';
     document.getElementById('form-pct').textContent=p+'%';
     document.getElementById('form-bar').style.width=p+'%';
@@ -1108,7 +1105,7 @@ const App = {
       const sc=Calc.scores(s),p=Calc.pct(s),dec=Calc.final(s);
       const row={'N° Fournisseur':s.numero||'','Code Fournisseur':s.codeFournisseur||'','Raison sociale':s.name,'Spécialité':s.specialty||'','Code corps de métier':s.codeCorps||'',
         'Région':s.region||'','CA annuel estimé':s.caAnnuel||0,'CA réalisé N-1':s.caRealise||0,'Montant des contrats au budget de fonctionnement':s.montantContrats||0,
-        'Complétude %':p,'Score Axe1':sc.s1!=null?+sc.s1.toFixed(2):'','Score Axe2':sc.s2!=null?+sc.s2.toFixed(2):'',
+        'Complétude %':p,'Score critères stratégiques':sc.s1!=null?+sc.s1.toFixed(2):'',
         'Score total':sc.total!=null?+sc.total.toFixed(2):'','Décision':decLbl(dec),
         'Responsable':s.owner||'','Échéance':s.deadline||'','Actions':s.actions||'','Commentaire':s.decisionComment||''};
       allC.forEach(c=>{row['Note - '+c.label]=s.scores?.[c.key]??'';row['Cmnt - '+c.label]=s.comments?.[c.key]||''});
@@ -1152,9 +1149,9 @@ const App = {
     ].map(x=>`<div class="bg-white rounded-xl shadow p-4 text-center"><div class="text-3xl font-bold ${x.c}">${x.v}</div><div class="text-xs text-gray-400 mt-1">${x.l}</div></div>`).join('');
 
     const mq=[
-      {l:'Valeur forte\n+ Risque faible',d:'CONSERVER',c:'bg-green-100 border-green-300 text-green-800'},
-      {l:'Valeur forte + Risque moyen\nou Valeur faible + Risque faible',d:'A_CHALLENGER',c:'bg-purple-100 border-purple-300 text-purple-800'},
-      {l:'Autres cas',d:'ELIMINER',c:'bg-red-100 border-red-300 text-red-800'},
+      {l:'Score ≥ 60/100',d:'CONSERVER',c:'bg-green-100 border-green-300 text-green-800'},
+      {l:'Score < 60/100',d:'A_CHALLENGER',c:'bg-purple-100 border-purple-300 text-purple-800'},
+      {l:'Décision validée\nou critère éliminatoire',d:'ELIMINER',c:'bg-red-100 border-red-300 text-red-800'},
     ];
     document.getElementById('matrix-grid').innerHTML=mq.map(q=>`<div class="border-2 ${q.c} rounded-xl p-3 text-center">
       <div class="text-2xl font-bold mb-1">${list.filter(s=>Calc.final(s)===q.d).length}</div>
@@ -1210,7 +1207,7 @@ const App = {
     this.renderUsersList();
 
     // Weights
-    ['axe1','axe2'].forEach(axe=>{
+    ['axe1'].forEach(axe=>{
       document.getElementById('w-'+axe).innerHTML=ST.cfg.criteria[axe].map(c=>`
         <div class="flex items-center justify-between">
           <label class="text-xs text-gray-600 flex-1">${esc(c.label)}</label>
@@ -1321,7 +1318,7 @@ const App = {
 
   saveW(){
     let ok=true;
-    ['axe1','axe2'].forEach(axe=>{
+    ['axe1'].forEach(axe=>{
       let t=0;
       document.querySelectorAll('.w-inp-'+axe).forEach(i=>{
         const k=i.dataset.key,w=parseFloat(i.value)||0;t+=w;
@@ -1329,7 +1326,7 @@ const App = {
       });
       if(Math.round(t)!==100)ok=false;
     });
-    if(!ok){this.toast('La somme doit être 100% par axe.','red');return;}
+    if(!ok){this.toast('La somme des poids doit être 100%.','red');return;}
     Store.save('fg_cfg',ST.cfg);this.toast('Pondérations sauvegardées ✓','green');
   },
 
